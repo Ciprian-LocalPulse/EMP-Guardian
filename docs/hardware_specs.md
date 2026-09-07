@@ -17,7 +17,7 @@ These are the reference specifications for the v1 variant of the project. They a
 - **Frequency band:** 10 kHz – 1 GHz (design target; actual performance depends on the sensor used)
 - **Conditioning circuit:** instrumentation amplifier + limiter (protection diodes) + anti-aliasing filter
 
-See [`assets/rogowski_sensor_mount.svg`](../assets/rogowski_sensor_mount.svg) for the mounting geometry and the mutual-inductance formula, cross-checked against `software/calculator/emp_calculator.py`'s `rogowski_sensitivity()`.
+See [`assets/rogowski_sensor_mount.svg`](../assets/rogowski_sensor_mount.svg) for the mounting geometry and the mutual-inductance formula, cross-checked against `software/calculator/emp_calculator.py`'s `rogowski_sensitivity()`. The conditioning circuit itself is a real, KiCad-verified schematic at [`hardware/schematics/sensor_conditioning.kicad_sch`](../hardware/schematics/sensor_conditioning.kicad_sch) — see that directory's README for how it was validated.
 
 ## Shielding actuator
 

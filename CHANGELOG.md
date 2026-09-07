@@ -9,6 +9,11 @@ first tagged release exists.
 ## [Unreleased]
 
 ### Added
+- `hardware/schematics/sensor_conditioning.kicad_sch` — a real, KiCad-7-verified
+  schematic for the sensor conditioning circuit (Rogowski coil input →
+  overvoltage protection → AD8421 instrumentation amplifier → RC anti-aliasing
+  filter → ADC output), generated programmatically via
+  `hardware/schematics/generator/` (Python + `kiutils`) so it's reproducible.
 - `firmware/include/hal.h` — a single hardware-abstraction contract
   (`emp_hal_board_init`, `emp_detector_hal_read_adc`, `emp_hal_gpio_write`,
   `emp_hal_delay_ms`, `emp_hal_uart_init`, `emp_hal_uart_write`) that every
@@ -54,6 +59,31 @@ first tagged release exists.
 ### Fixed
 - The repository structure diagram in `README.md` referenced
   `.github/workflows/ci.yml` before that file actually existed; it now does.
+- Four distinct bugs found while generating `sensor_conditioning.kicad_sch`,
+  each caught only by validating against a real, locally-installed KiCad
+  7.0.11 (`kicad-cli`) rather than trusting that the Python generator
+  library could read back its own output:
+  1. Symbol library entries need graphics and pins in two separate
+     sub-units (`<name>_0_1` graphics-only, `<name>_1_1` pins-only) - a
+     single combined unit round-tripped through the library fine but was
+     silently rejected by real KiCad ("Failed to load schematic file").
+  2. Every `(at X Y ...)` position token for a symbol property needs an
+     explicit angle value (even `0`) - omitting it (letting it default to
+     "no angle") produced a 2-number token that also failed to load,
+     despite being syntactically valid S-expression.
+  3. KiCad flips the Y-axis when placing a library symbol onto a sheet
+     (library Y-up vs. sheet Y-down). Invisible for symmetric 2-pin parts
+     (resistors, diodes) since it just swaps which numbered pin ends up
+     "on top" without changing what the circuit means; not invisible for
+     an asymmetric multi-pin IC (AD8421), where it silently routed wires
+     to the wrong physical pin. Caught by diffing the exported netlist
+     against the intended connections, not by looking at the diagram.
+  4. Two wire paths geometrically passed directly through a component's
+     *other* pin on their way to the intended one (both pins on the same
+     row/column), silently shorting that pin to the wrong net. Fixed by
+     routing to the nearer pin first and by reordering an L-shaped wire's
+     horizontal/vertical segments so the path no longer crosses the other
+     pin's exact coordinate.
 
 ## [0.1.0] — initial public release
 
