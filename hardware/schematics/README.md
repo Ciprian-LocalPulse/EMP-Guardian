@@ -5,41 +5,56 @@
 
 ## What's here
 
-- **`sensor_conditioning.kicad_sch`** — the sensor signal-conditioning circuit: Rogowski coil input → overvoltage protection (BAV99-style diode clamps) → AD8421 instrumentation amplifier → RC anti-aliasing filter → ADC output connector. Matches the components in `../bom.csv`.
-- **`sensor_conditioning_preview.svg`** — a rendered preview of the schematic above, so you can see it without installing KiCad. The `.kicad_sch` file is the source of truth; regenerate the preview after any edit (see below).
-- **`generator/`** — the Python scripts (`symbols.py`, `generate_schematic.py`, using the [`kiutils`](https://github.com/mvnmgrx/kiutils) library) that produced `sensor_conditioning.kicad_sch`. Kept in the repo so the schematic is reproducible and so the symbol definitions can be extended (e.g. for the shielding actuator drive circuit or the power supply circuit, both still not started - see below).
+- **`sensor_conditioning.kicad_sch`** — Rogowski coil input → overvoltage protection (BAV99-style diode clamps) → AD8421 instrumentation amplifier → RC anti-aliasing filter → ADC output connector.
+- **`actuator_drive.kicad_sch`** — MCU control signal → inverting gate driver (TC4429) → back-to-back N-channel MOSFET bidirectional disconnect switch → protected line in/out. Drives the shielding actuator that `firmware/src/shield_control.c` commands via `emp_hal_gpio_write()`.
+- **`*_preview.svg`** — rendered previews of each schematic above, so you can see them without installing KiCad. The `.kicad_sch` files are the source of truth; regenerate previews after any edit (see below).
+- **`generator/`** — the Python scripts (`symbols.py`, `generate_schematic.py`, `generate_actuator_schematic.py`, using the [`kiutils`](https://github.com/mvnmgrx/kiutils) library) that produced both schematics. Kept in the repo so they're reproducible and so the symbol library (resistor, capacitor, diode, connector, MOSFET, and a generic multi-pin IC builder) can be reused for the still-unstarted power supply circuit.
+
+Both schematics use reference designators starting from U1/C1/J1/J2 independently (each is its own sheet) - see `../bom.csv`, which lists components grouped by which schematic file they belong to, to avoid ambiguity.
 
 ## Status
 
-Electrically complete and verified for the sensor conditioning circuit. **Not yet started:** the shielding actuator drive circuit and the power supply circuit schematics.
+Electrically complete and verified for the sensor conditioning circuit and the shielding actuator drive circuit. **Not yet started:** the power supply circuit (main + backup, per `docs/hardware_specs.md`) and connecting these into a single multi-sheet hierarchical project.
 
-## How this was validated
+## Why the actuator drive circuit is wired the way it is
 
-This schematic was not hand-written and eyeballed - it was generated programmatically and then checked against a real, locally-installed copy of KiCad 7.0.11 (`kicad-cli`), not just round-tripped through the Python library that generated it. That distinction mattered in practice: an early version parsed back fine through the generator library but was rejected outright by real KiCad ("Failed to load schematic file"), and a later version loaded fine but had three silent wiring bugs that only showed up in the exported netlist, not in a visual read of the diagram. See `CHANGELOG.md` for the specific bugs (a missing angle field in a coordinate token, a missing per-instance pin/project-path block, and two wires that geometrically passed through the "wrong" pin of a component on their way to the right one, silently shorting nets).
+This isn't an arbitrary MOSFET-and-driver circuit - two design decisions are load-bearing and worth understanding before changing anything:
 
-The validation procedure, in order:
+1. **The gate driver is inverting (TC4429), not non-inverting.** `shield_control.c` drives the control GPIO **low** at idle (`shield_control_init()`) and **high** to activate protection (`shield_control_activate()`). The disconnect switch needs to be **closed** (protected equipment connected, normal operation) when idle, and **open** (disconnected) when activated. An inverting driver is what makes GPIO-low → switch-closed and GPIO-high → switch-open line up correctly. Swapping in a non-inverting driver would silently invert this - the equipment would be disconnected during normal operation and connected during an actual event, which is backwards.
 
-1. `kicad-cli sch export svg sensor_conditioning.kicad_sch -o preview.svg` — confirms the file actually **loads** in real KiCad. This is not guaranteed just because a Python library was able to write and re-read the file.
+2. **The gate pull-down resistor (RPD) is referenced to the switch's own common-source node (`SW_COM`), not to chassis GND.** This was an actual bug in an earlier version of this script, caught by the same netlist-diffing procedure described below - an extra wire accidentally tied `SW_COM` straight to GND, which would have permanently grounded the protected line's return path through the switch, defeating the point of an isolating disconnect switch. With the bug fixed, the fail-safe behavior still holds: if the driver's own +12V supply is lost, the driver output goes high-impedance, RPD pulls the gate to `SW_COM`'s own potential (not to some external GND), giving Vgs = 0 and both MOSFETs OFF - disconnected, protected - independent of where `SW_COM` itself happens to float relative to chassis ground.
+
+**Two MOSFETs, not one:** a single N-channel MOSFET's body diode still conducts in one direction even with the channel fully off. Since this switch needs to block a transient of unknown polarity, two MOSFETs are wired back-to-back (common source, gates tied together) so the pair blocks current in both directions - standard practice for bidirectional disconnect/load-switch circuits, not over-engineering.
+
+## How these were validated
+
+Neither schematic was hand-written and eyeballed - both were generated programmatically and then checked against a real, locally-installed copy of KiCad 7.0.11 (`kicad-cli`), not just round-tripped through the Python library that generated them. That distinction mattered in practice, twice: building the sensor conditioning circuit surfaced three bugs that only showed up in the exported netlist (not in a visual read of the diagram), and building the actuator drive circuit surfaced a fourth, different one (the `SW_COM`-to-GND short described above). See `CHANGELOG.md` for the full list.
+
+The validation procedure, in order, for any schematic in this directory:
+
+1. `kicad-cli sch export svg <file>.kicad_sch -o preview.svg` — confirms the file actually **loads** in real KiCad. Not guaranteed just because a Python library was able to write and re-read the file.
 2. Visual inspection of the rendered SVG.
-3. `kicad-cli sch export netlist sensor_conditioning.kicad_sch -o check.net` — confirms every net contains exactly the components it should, pin by pin. This is the step that actually caught the wiring bugs; a schematic can look correct in a diagram while being electrically wrong.
+3. `kicad-cli sch export netlist <file>.kicad_sch -o check.net` — confirms every net contains exactly the components it should, pin by pin. This is the step that actually caught every bug found so far; a schematic can look correct in a diagram while being electrically wrong.
 
-KiCad 7.0.11 does not include a command-line ERC (electrical rules check) — that was added in KiCad 8. If you have KiCad 8+, running a full ERC pass (`kicad-cli sch erc`, or **Inspect → Electrical Rules Checker** in the GUI) before trusting this file further is a reasonable next step, and genuinely still worth doing - the netlist check above confirms connectivity, not the fuller set of rules ERC covers (e.g. driver conflicts, missing power-input flags).
+KiCad 7.0.11 does not include a command-line ERC (electrical rules check) — that was added in KiCad 8. If you have KiCad 8+, running a full ERC pass (`kicad-cli sch erc`, or **Inspect → Electrical Rules Checker** in the GUI) before trusting either file further is a reasonable next step, and genuinely still worth doing - the netlist check above confirms connectivity, not the fuller set of rules ERC covers (e.g. driver conflicts, missing power-input flags, unconnected no-connect pins that aren't actually marked as such).
 
 ## Known cosmetic limitations
 
-Some component reference/value text labels overlap their own symbol body, particularly for rotated (horizontal) parts - the label offset used by the generator script is fixed and doesn't account for rotation. This is visual only, confirmed **not** to affect the actual netlist (see the validation procedure above) - but it does mean the diagram is less pleasant to read than a hand-placed one. Fixing label placement per rotation is a reasonable first contribution if you want to help (see `CONTRIBUTING.md`).
+Some component reference/value text labels overlap their own symbol body, particularly for rotated (horizontal) parts and for the multi-pin IC symbols (AD8421, TC4429) - the label offset used by the generator script is fixed and doesn't account for rotation. This is visual only, confirmed **not** to affect the actual netlist (see the validation procedure above) - but it does mean the diagrams are less pleasant to read than hand-placed ones. Fixing label placement per rotation is a reasonable first contribution if you want to help (see `CONTRIBUTING.md`).
 
-## Regenerating or extending this schematic
+The MOSFET symbol drawn by `symbols.py`'s `make_nmos_symbol()` is simplified (no body-diode arrow, unlike IEC-standard artwork) - functionally unambiguous (3 clearly labeled pins: G, D, S) but not datasheet-style artwork.
+
+## Regenerating or extending these schematics
 
 ```bash
 cd generator
-pip install kiutils --break-system-packages
-python3 generate_schematic.py
-# writes ../sensor_conditioning.kicad_sch
+pip install -r requirements.txt
+python3 generate_schematic.py            # writes ../sensor_conditioning.kicad_sch
+python3 generate_actuator_schematic.py   # writes ../actuator_drive.kicad_sch
 ```
 
-To add a new schematic (e.g. the shielding actuator drive circuit), reuse the symbol builders in `generator/symbols.py` and the `SchematicBuilder` helper class in `generator/generate_schematic.py` - it handles pin-position math (including KiCad's library-to-sheet Y-axis flip) so new circuits don't have to rediscover that the hard way. Always re-run the validation procedure above on any new or edited schematic before trusting it - "the Python library could read it back" is not sufficient evidence that real KiCad can.
+To add the still-missing power supply schematic, reuse the symbol builders in `generator/symbols.py` (including `make_generic_ic_symbol()` for any new multi-pin part) and the `SchematicBuilder` helper class in `generator/generate_schematic.py` - it handles pin-position math (including KiCad's library-to-sheet Y-axis flip) so new circuits don't have to rediscover that the hard way. **Always re-run the full validation procedure above on any new or edited schematic before trusting it** - "the Python library could read it back" is not sufficient evidence that real KiCad can, and "the diagram looks right" is not sufficient evidence that the netlist is correct.
 
 ## Contributions
 
-Contributions with additional schematics (shielding actuator drive, power supply), a fix for the label-overlap issue, or a real ERC pass under KiCad 8+ are welcome — see [`CONTRIBUTING.md`](../../CONTRIBUTING.md) in the project root.
+Contributions with the power supply schematic, a fix for the label-overlap issue, a real ERC pass under KiCad 8+, or combining these into a proper multi-sheet hierarchical project are welcome — see [`CONTRIBUTING.md`](../../CONTRIBUTING.md) in the project root.

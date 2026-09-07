@@ -25,6 +25,8 @@ See [`assets/rogowski_sensor_mount.svg`](../assets/rogowski_sensor_mount.svg) fo
 - **Target switching time:** < 5 µs
 - **Current/voltage:** sized according to the protected load — specify per project
 
+The reference implementation is a real, KiCad-verified schematic at [`hardware/schematics/actuator_drive.kicad_sch`](../hardware/schematics/actuator_drive.kicad_sch): an inverting gate driver feeding a back-to-back N-MOSFET bidirectional disconnect switch. The polarity and the gate pull-down's reference node are both deliberate, tied to `firmware/src/shield_control.c`'s GPIO convention and to the fail-safe-defaults-to-protected principle — see that directory's README before modifying either.
+
 ## Passive shielding (recommended as baseline)
 
 - **Material:** copper mesh or perforated sheet metal

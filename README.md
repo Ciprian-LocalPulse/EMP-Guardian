@@ -228,8 +228,8 @@ This is an early-stage, open reference design — not a certified, lab-validated
 |---|---|
 | Detection algorithm | Implemented, unit-tested with synthetic signals (no real hardware yet) |
 | Threshold / hysteresis parameters | Initial design values, not experimentally calibrated |
-| Hardware — sensor conditioning schematic | Real KiCad file, verified to load and netlist-checked against real KiCad 7 (see `hardware/schematics/README.md`) — not yet ERC'd under KiCad 8+ or built |
-| Hardware — actuator drive, power supply, PCB, enclosure | Specification and BOM level, not yet started |
+| Hardware — sensor conditioning & actuator drive schematics | Real KiCad files, verified to load and netlist-checked against real KiCad 7 (see `hardware/schematics/README.md`) — not yet ERC'd under KiCad 8+ or built |
+| Hardware — power supply schematic, PCB, enclosure | Specification and BOM level, not yet started |
 | Lab measurements | None published in this repository yet |
 
 ## How to contribute

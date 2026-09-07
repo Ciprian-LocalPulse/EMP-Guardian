@@ -9,6 +9,16 @@ first tagged release exists.
 ## [Unreleased]
 
 ### Added
+- `hardware/schematics/actuator_drive.kicad_sch` — a real, KiCad-7-verified
+  schematic for the shielding actuator drive circuit (MCU control signal →
+  inverting TC4429 gate driver → back-to-back N-MOSFET bidirectional
+  disconnect switch → protected line in/out), generated via
+  `hardware/schematics/generator/generate_actuator_schematic.py`. Polarity
+  (inverting driver) and the gate pull-down's reference node (the switch's
+  own common-source node, not chassis GND) are both deliberate design
+  choices tied to `firmware/src/shield_control.c`'s GPIO polarity and to
+  the fail-safe-defaults-to-protected principle - see
+  `hardware/schematics/README.md` for the reasoning.
 - `hardware/schematics/sensor_conditioning.kicad_sch` — a real, KiCad-7-verified
   schematic for the sensor conditioning circuit (Rogowski coil input →
   overvoltage protection → AD8421 instrumentation amplifier → RC anti-aliasing
@@ -84,6 +94,17 @@ first tagged release exists.
      routing to the nearer pin first and by reordering an L-shaped wire's
      horizontal/vertical segments so the path no longer crosses the other
      pin's exact coordinate.
+- A fifth bug, of the same "looks right, isn't" kind, found while
+  generating `actuator_drive.kicad_sch`: an extra wire meant to give the
+  gate pull-down resistor a ground reference instead tied the MOSFET
+  switch's own common-source node (`SW_COM`) directly to chassis GND,
+  which would have permanently grounded the protected line's return path
+  through the switch - defeating the point of an isolating disconnect
+  switch. Caught the same way as the others: by diffing the exported
+  netlist against the intended connections, not by looking at the
+  diagram. See `hardware/schematics/README.md` for why `SW_COM` needs to
+  stay un-grounded and what the pull-down is actually referenced to
+  instead.
 
 ## [0.1.0] — initial public release
 

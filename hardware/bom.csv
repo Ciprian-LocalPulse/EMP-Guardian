@@ -1,12 +1,24 @@
-Reference,Component,Value/Model,Quantity,Note
-U1,Microcontroller,STM32F411CEU6,1,ARM Cortex-M4 100MHz
-U2,Instrumentation amplifier,AD8421,1,for the sensor signal
-D1-D2,Protection diodes,BAV99,2,ADC input voltage limiting
-Q1,Fast-switching MOSFET,IRF7389,1,shielding actuator
-L1,Rogowski coil,custom,1,sensor - size per project
-C1,Filter capacitor,100pF,1,anti-aliasing filter
-R1,Termination resistor,50 ohm,1,sensor impedance matching
-R2,Load resistor,1k ohm,1,conditioning circuit
-BT1,Supercapacitor,5.5V/1F,1,backup power supply
-J1,UART connector,3-pin header,1,debug/telemetry
--,Copper mesh shielding,-,per project,see docs/hardware_specs.md
+Circuit,Reference,Component,Value/Model,Quantity,Note
+sensor_conditioning.kicad_sch,U1,Instrumentation amplifier,AD8421,1,differential front-end for the Rogowski coil signal
+sensor_conditioning.kicad_sch,D1-D4,Protection diodes (2x dual pairs),BAV99,4,overvoltage clamp on both coil lines
+sensor_conditioning.kicad_sch,R1-R2,Series input resistors,1k,2,current limiting + pole with amp input C
+sensor_conditioning.kicad_sch,RG,Gain-setting resistor,2.49k,1,sets AD8421 gain - recompute per target sensitivity
+sensor_conditioning.kicad_sch,R3-R4,VREF divider resistors,10k,2,sets single-supply mid-rail reference
+sensor_conditioning.kicad_sch,RF,Output filter resistor,1k,1,anti-aliasing RC filter
+sensor_conditioning.kicad_sch,CF,Output filter capacitor,1nF,1,anti-aliasing RC filter
+sensor_conditioning.kicad_sch,C1,VREF bypass capacitor,100nF,1,stabilizes the reference node
+sensor_conditioning.kicad_sch,C2,Supply decoupling capacitor,100nF,1,at U1's +VS pin
+sensor_conditioning.kicad_sch,J1,Rogowski coil input connector,2-pin header,1,to the sensor
+sensor_conditioning.kicad_sch,J2,ADC output connector,2-pin header,1,to the MCU's ADC input
+actuator_drive.kicad_sch,U1,Inverting MOSFET gate driver,TC4429,1,verify pinout against datasheet before fabrication
+actuator_drive.kicad_sch,Q1-Q2,N-channel power MOSFETs,IRFZ44N,2,back-to-back for bidirectional blocking
+actuator_drive.kicad_sch,RGATE,Gate series resistor,10 ohm,1,damping only - not a speed-critical value
+actuator_drive.kicad_sch,RPD,Gate pull-down resistor,100k,1,fail-safe default OFF - referenced to SW_COM, not chassis GND
+actuator_drive.kicad_sch,C1,VDD decoupling capacitor,100nF,1,at U1's VDD pin
+actuator_drive.kicad_sch,J1,Control input connector,2-pin header,1,from the MCU GPIO (via firmware/src/shield_control.c)
+actuator_drive.kicad_sch,J2,Protected line input connector,2-pin header,1,upstream side of the disconnect switch
+actuator_drive.kicad_sch,J3,Protected line output connector,2-pin header,1,downstream side, to protected equipment
+system (not yet in any schematic),U-MCU,Microcontroller,STM32F411CEU6,1,ARM Cortex-M4 100MHz - see docs/hardware_specs.md
+system (not yet in any schematic),L1,Rogowski coil,custom,1,sensor itself - size per project, see assets/rogowski_sensor_mount.svg
+system (not yet in any schematic),BT1,Backup power supercapacitor,5.5V/1F,1,for continued operation during/after an event
+system (not yet in any schematic),-,Copper mesh / sheet shielding,-,per project,enclosure - see assets/enclosure_cross_section.svg

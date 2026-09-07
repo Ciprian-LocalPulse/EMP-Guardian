@@ -215,4 +215,80 @@ def make_power_symbol(name, is_gnd=False):
     return sym
 
 
+def make_nmos_symbol(entry_name="Q"):
+    """Simplified N-channel enhancement MOSFET symbol - 3 pins (Gate, Drain,
+    Source). Not IEC-exact artwork (no body-diode arrow rendering), but
+    unambiguous: a vertical gate plate, a broken vertical channel line
+    (enhancement-mode gap), and a source-lead arrow pointing toward the
+    channel (the standard N-channel convention)."""
+    sym, gfx, pins = _two_unit_symbol(entry_name)
+    sym.properties = [
+        Property(key="Reference", value="Q", position=Position(3.81, 2.54, 0),
+                  effects=std_effects()),
+        Property(key="Value", value=entry_name, position=Position(3.81, -2.54, 0),
+                  effects=std_effects()),
+    ]
+    # Gate plate (vertical line, offset left of the channel)
+    gfx.graphicItems.append(SyPolyLine(
+        points=[Position(-1.27, 2.54), Position(-1.27, -2.54)],
+        stroke=stroke(0.254), fill=Fill(type="none")))
+    # Channel (broken into two segments = enhancement-mode gap)
+    gfx.graphicItems.append(SyPolyLine(
+        points=[Position(0, 2.54), Position(0, 0.635)],
+        stroke=stroke(0.254), fill=Fill(type="none")))
+    gfx.graphicItems.append(SyPolyLine(
+        points=[Position(0, -0.635), Position(0, -2.54)],
+        stroke=stroke(0.254), fill=Fill(type="none")))
+    # Drain lead (top) and source lead (bottom) off the channel
+    gfx.graphicItems.append(SyPolyLine(
+        points=[Position(0, 2.54), Position(2.54, 2.54), Position(2.54, 3.81)],
+        stroke=stroke(0.254), fill=Fill(type="none")))
+    # Source lead with arrow (N-channel: arrow points INTO the channel)
+    gfx.graphicItems.append(SyPolyLine(
+        points=[Position(0, -2.54), Position(2.54, -2.54), Position(2.54, -3.81)],
+        stroke=stroke(0.254), fill=Fill(type="none")))
+    gfx.graphicItems.append(SyPolyLine(
+        points=[Position(0.9, -1.9), Position(0, -2.3), Position(0.6, -2.9)],
+        stroke=stroke(0.254), fill=Fill(type="none")))
+    pins.pins = [
+        make_pin("input", Position(-3.81, 0, 0), 2.54, "1", name="G"),
+        make_pin("passive", Position(2.54, 5.08, 270), 2.54, "2", name="D"),
+        make_pin("passive", Position(2.54, -5.08, 90), 2.54, "3", name="S"),
+    ]
+    return sym
+
+
+def make_generic_ic_symbol(entry_name, pins_left, pins_right,
+                            width=7.62, height=10.16):
+    """Generic rectangular multi-pin IC body, pins on left/right edges only.
+
+    pins_left / pins_right: list of (number, name, y_offset, electrical_type)
+    tuples, in the SYMBOL's own local frame (top positive, matching how a
+    real datasheet pinout diagram reads) - the builder handles KiCad's
+    library-to-sheet Y-flip on its own, same convention as make_ad8421_symbol.
+    """
+    sym, gfx, pins = _two_unit_symbol(entry_name)
+    sym.properties = [
+        Property(key="Reference", value="U", position=Position(0, height + 2.54, 0),
+                  effects=std_effects()),
+        Property(key="Value", value=entry_name, position=Position(0, -(height + 2.54), 0),
+                  effects=std_effects()),
+    ]
+    gfx.graphicItems.append(SyRect(
+        start=Position(-width, height), end=Position(width, -height),
+        stroke=stroke(), fill=Fill(type="background")))
+
+    def add_pin(num, name, side, offset, etype):
+        pos = Position(-width - 2.54, offset, 0) if side == "L" else \
+              Position(width + 2.54, offset, 180)
+        pins.pins.append(make_pin(etype, pos, 2.54, num, name=name))
+
+    for num, name, offset, etype in pins_left:
+        add_pin(num, name, "L", offset, etype)
+    for num, name, offset, etype in pins_right:
+        add_pin(num, name, "R", offset, etype)
+    return sym
+
+
+
 print("Symbol builders defined OK (verified two-unit structure + required pin/stroke fields)")
