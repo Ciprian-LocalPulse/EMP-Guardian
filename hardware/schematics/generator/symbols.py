@@ -22,7 +22,7 @@ the validation procedure (kicad-cli sch export svg / netlist).
 
 from kiutils.symbol import Symbol, SymbolPin
 from kiutils.items.common import Position, Effects, Font, Stroke, Fill, Property
-from kiutils.items.syitems import SyRect, SyPolyLine, SyCircle
+from kiutils.items.syitems import SyRect, SyPolyLine, SyCircle, SyArc
 
 
 def std_effects(size=1.27, hide=False):
@@ -289,6 +289,29 @@ def make_generic_ic_symbol(entry_name, pins_left, pins_right,
         add_pin(num, name, "R", offset, etype)
     return sym
 
+
+def make_inductor_symbol(entry_name="L"):
+    """Simplified inductor symbol - 4 half-loop arcs, 2 pins, vertical,
+    10.16mm pin-to-pin (same span as the resistor symbol, for easy
+    layout swaps)."""
+    sym, gfx, pins = _two_unit_symbol(entry_name)
+    sym.properties = [
+        Property(key="Reference", value="L", position=Position(2.54, 1.27, 0),
+                  effects=std_effects()),
+        Property(key="Value", value=entry_name, position=Position(2.54, -1.27, 0),
+                  effects=std_effects()),
+    ]
+    # Four stacked half-circle bumps between the two pins, a common
+    # simplified schematic rendering of a coil.
+    for cy in (3.81, 1.27, -1.27, -3.81):
+        gfx.graphicItems.append(SyArc(
+            start=Position(0, cy + 1.27), mid=Position(0.9, cy), end=Position(0, cy - 1.27),
+            stroke=stroke(0.254), fill=Fill(type="none")))
+    pins.pins = [
+        make_pin("passive", Position(0, 5.08, 270), 0, "1"),
+        make_pin("passive", Position(0, -5.08, 90), 0, "2"),
+    ]
+    return sym
 
 
 print("Symbol builders defined OK (verified two-unit structure + required pin/stroke fields)")

@@ -7,14 +7,15 @@
 
 - **`sensor_conditioning.kicad_sch`** — Rogowski coil input → overvoltage protection (BAV99-style diode clamps) → AD8421 instrumentation amplifier → RC anti-aliasing filter → ADC output connector.
 - **`actuator_drive.kicad_sch`** — MCU control signal → inverting gate driver (TC4429) → back-to-back N-channel MOSFET bidirectional disconnect switch → protected line in/out. Drives the shielding actuator that `firmware/src/shield_control.c` commands via `emp_hal_gpio_write()`.
+- **`power_supply.kicad_sch`** — 5V DC main input, diode-OR'd supercapacitor backup, feeding an AMS1117-3.3 LDO (+3V3 rail, for the MCU and the sensor conditioning circuit) and an MC34063 boost converter (+12V rail, for the actuator drive circuit's gate driver).
 - **`*_preview.svg`** — rendered previews of each schematic above, so you can see them without installing KiCad. The `.kicad_sch` files are the source of truth; regenerate previews after any edit (see below).
-- **`generator/`** — the Python scripts (`symbols.py`, `generate_schematic.py`, `generate_actuator_schematic.py`, using the [`kiutils`](https://github.com/mvnmgrx/kiutils) library) that produced both schematics. Kept in the repo so they're reproducible and so the symbol library (resistor, capacitor, diode, connector, MOSFET, and a generic multi-pin IC builder) can be reused for the still-unstarted power supply circuit.
+- **`generator/`** — the Python scripts (`symbols.py`, `generate_schematic.py`, `generate_actuator_schematic.py`, `generate_power_schematic.py`, using the [`kiutils`](https://github.com/mvnmgrx/kiutils) library) that produced all three schematics. Kept in the repo so they're reproducible and so the symbol library (resistor, capacitor, diode, connector, MOSFET, inductor, and a generic multi-pin IC builder) can be reused for future work (a proper multi-sheet hierarchical project combining all three, for one).
 
-Both schematics use reference designators starting from U1/C1/J1/J2 independently (each is its own sheet) - see `../bom.csv`, which lists components grouped by which schematic file they belong to, to avoid ambiguity.
+All three schematics use reference designators starting from U1/C1/J1/J2 independently (each is its own sheet) - see `../bom.csv`, which lists components grouped by which schematic file they belong to, to avoid ambiguity.
 
 ## Status
 
-Electrically complete and verified for the sensor conditioning circuit and the shielding actuator drive circuit. **Not yet started:** the power supply circuit (main + backup, per `docs/hardware_specs.md`) and connecting these into a single multi-sheet hierarchical project.
+Electrically complete and verified for all three circuits: sensor conditioning, actuator drive, and power supply. **Not yet done:** combining these three separate sheets into a single multi-sheet hierarchical KiCad project (currently three independent files, not cross-referenced by KiCad itself), and PCB layout.
 
 ## Why the actuator drive circuit is wired the way it is
 
@@ -26,9 +27,15 @@ This isn't an arbitrary MOSFET-and-driver circuit - two design decisions are loa
 
 **Two MOSFETs, not one:** a single N-channel MOSFET's body diode still conducts in one direction even with the channel fully off. Since this switch needs to block a transient of unknown polarity, two MOSFETs are wired back-to-back (common source, gates tied together) so the pair blocks current in both directions - standard practice for bidirectional disconnect/load-switch circuits, not over-engineering.
 
+## Why the power supply circuit is wired the way it is
+
+- **The supercapacitor backup is diode-OR'd onto VSYS, not switched.** Two Schottky diodes (D1 from the main 5V input, D2 from the supercap) both feed the same VSYS node; whichever source is at the higher voltage supplies the load automatically, with no active switching logic to fail. This is deliberately simple over deliberately efficient - the diode drops cost a bit of voltage margin, which is why VSYS feeds a boost converter (tolerant of a lower, sagging input) rather than assuming a clean, fixed 5V downstream.
+- **The backup charge path is passive** (VSYS → RCHG → supercap), with no overcharge protection beyond the supercap's own tolerance and RCHG's current limiting. This is a real, load-bearing limitation, not an oversight - see `../bom.csv`'s note on BT1 and check your specific supercapacitor's datasheet before relying on this circuit as-is.
+- **The MC34063 boost converter's external component values (L1, CT, RSC, the RFB1/RFB2 divider) are representative starting points**, not values computed from the datasheet's design equations for a specific load current - see this circuit's generator script docstring (`generator/generate_power_schematic.py`) for exactly what that means before you build this.
+
 ## How these were validated
 
-Neither schematic was hand-written and eyeballed - both were generated programmatically and then checked against a real, locally-installed copy of KiCad 7.0.11 (`kicad-cli`), not just round-tripped through the Python library that generated them. That distinction mattered in practice, twice: building the sensor conditioning circuit surfaced three bugs that only showed up in the exported netlist (not in a visual read of the diagram), and building the actuator drive circuit surfaced a fourth, different one (the `SW_COM`-to-GND short described above). See `CHANGELOG.md` for the full list.
+Neither schematic was hand-written and eyeballed - both were generated programmatically and then checked against a real, locally-installed copy of KiCad 7.0.11 (`kicad-cli`), not just round-tripped through the Python library that generated them. That distinction mattered in practice, three times: building the sensor conditioning circuit surfaced three bugs that only showed up in the exported netlist (not in a visual read of the diagram), building the actuator drive circuit surfaced a fourth (a stray wire that would have grounded a node that needed to stay isolated), and building the power supply circuit surfaced a fifth (a real IC pin - the MC34063's current-sense comparator input - left entirely unconnected). See `CHANGELOG.md` for the full list.
 
 The validation procedure, in order, for any schematic in this directory:
 
@@ -51,10 +58,11 @@ cd generator
 pip install -r requirements.txt
 python3 generate_schematic.py            # writes ../sensor_conditioning.kicad_sch
 python3 generate_actuator_schematic.py   # writes ../actuator_drive.kicad_sch
+python3 generate_power_schematic.py      # writes ../power_supply.kicad_sch
 ```
 
-To add the still-missing power supply schematic, reuse the symbol builders in `generator/symbols.py` (including `make_generic_ic_symbol()` for any new multi-pin part) and the `SchematicBuilder` helper class in `generator/generate_schematic.py` - it handles pin-position math (including KiCad's library-to-sheet Y-axis flip) so new circuits don't have to rediscover that the hard way. **Always re-run the full validation procedure above on any new or edited schematic before trusting it** - "the Python library could read it back" is not sufficient evidence that real KiCad can, and "the diagram looks right" is not sufficient evidence that the netlist is correct.
+To combine these into a proper multi-sheet hierarchical project (the main remaining task here), reuse the symbol builders in `generator/symbols.py` (including `make_generic_ic_symbol()` for any new multi-pin part) and the `SchematicBuilder` helper class in `generator/generate_schematic.py` - it handles pin-position math (including KiCad's library-to-sheet Y-axis flip) so new circuits don't have to rediscover that the hard way. **Always re-run the full validation procedure above on any new or edited schematic before trusting it** - "the Python library could read it back" is not sufficient evidence that real KiCad can, and "the diagram looks right" is not sufficient evidence that the netlist is correct.
 
 ## Contributions
 
-Contributions with the power supply schematic, a fix for the label-overlap issue, a real ERC pass under KiCad 8+, or combining these into a proper multi-sheet hierarchical project are welcome — see [`CONTRIBUTING.md`](../../CONTRIBUTING.md) in the project root.
+Contributions combining these three sheets into a proper multi-sheet hierarchical project, a fix for the label-overlap issue, a real ERC pass under KiCad 8+, or PCB layout work are welcome — see [`CONTRIBUTING.md`](../../CONTRIBUTING.md) in the project root.

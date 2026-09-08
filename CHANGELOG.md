@@ -9,6 +9,14 @@ first tagged release exists.
 ## [Unreleased]
 
 ### Added
+- `hardware/schematics/power_supply.kicad_sch` — a real, KiCad-7-verified
+  schematic for the power supply circuit (5V main input, diode-OR'd
+  supercapacitor backup, AMS1117-3.3 LDO for +3V3, MC34063 boost converter
+  for +12V), generated via `hardware/schematics/generator/generate_power_schematic.py`.
+  Component values for the boost converter's external parts (inductor,
+  timing cap, current-sense resistor, feedback divider) are representative
+  starting points, explicitly not computed from datasheet design equations
+  for a specific load current - see `hardware/schematics/README.md`.
 - `hardware/schematics/actuator_drive.kicad_sch` — a real, KiCad-7-verified
   schematic for the shielding actuator drive circuit (MCU control signal →
   inverting TC4429 gate driver → back-to-back N-MOSFET bidirectional
@@ -105,6 +113,15 @@ first tagged release exists.
   diagram. See `hardware/schematics/README.md` for why `SW_COM` needs to
   stay un-grounded and what the pull-down is actually referenced to
   instead.
+- A sixth bug, found while generating `power_supply.kicad_sch`: the
+  MC34063 boost converter's current-sense comparator input (pin 7, IPK)
+  was left completely unconnected - a real pin, needed for the current
+  limit to function, simply forgotten rather than miswired. Fixed by
+  tying it to the same node as the switch-emitter/current-sense-resistor
+  junction (pin 2), which is where it belongs per the datasheet's
+  standard application circuit. Same detection method as the other five:
+  the netlist showed an `unconnected-(...)` entry for a pin that should
+  never be unconnected in a working design.
 
 ## [0.1.0] — initial public release
 

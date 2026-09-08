@@ -18,7 +18,20 @@ actuator_drive.kicad_sch,C1,VDD decoupling capacitor,100nF,1,at U1's VDD pin
 actuator_drive.kicad_sch,J1,Control input connector,2-pin header,1,from the MCU GPIO (via firmware/src/shield_control.c)
 actuator_drive.kicad_sch,J2,Protected line input connector,2-pin header,1,upstream side of the disconnect switch
 actuator_drive.kicad_sch,J3,Protected line output connector,2-pin header,1,downstream side, to protected equipment
+power_supply.kicad_sch,J1,Main power input connector,2-pin header,1,5V DC external supply
+power_supply.kicad_sch,D1-D2,OR-ing Schottky diodes,1N5819,2,main/backup power source selection
+power_supply.kicad_sch,RCHG,Supercap charge-current limiting resistor,100 ohm,1,passive trickle charge only - no active charge management
+power_supply.kicad_sch,BT1,Backup power supercapacitor,5.5V/1F,1,for continued operation during/after an event - check datasheet overvoltage tolerance before relying on this circuit as-is
+power_supply.kicad_sch,CVSYS,VSYS bulk capacitor,10uF,1,at the main input/backup-OR node
+power_supply.kicad_sch,U1,3.3V LDO regulator,AMS1117-3.3,1,verify pinout against datasheet before fabrication
+power_supply.kicad_sch,CIN1-COUT1,LDO input/output capacitors,10uF / 22uF,2,per AMS1117 datasheet application circuit
+power_supply.kicad_sch,U2,Boost/buck/inverting switching regulator controller,MC34063,1,verify pinout against datasheet before fabrication - component values below are representative starting points, not computed for a specific load current
+power_supply.kicad_sch,L1,Boost inductor,100uH,1,recompute per MC34063 datasheet design equations for actual load current
+power_supply.kicad_sch,D3,Boost rectifier Schottky diode,SS34,1,
+power_supply.kicad_sch,COUT2,Boost output capacitor,47uF,1,
+power_supply.kicad_sch,RFB1-RFB2,Boost feedback divider resistors,36k / 4.7k,2,sets +12V output relative to MC34063's 1.25V internal reference
+power_supply.kicad_sch,RSC,Current-sense resistor,0.33 ohm,1,sets peak switch current limit
+power_supply.kicad_sch,CT,Timing capacitor,330pF,1,sets switching frequency
 system (not yet in any schematic),U-MCU,Microcontroller,STM32F411CEU6,1,ARM Cortex-M4 100MHz - see docs/hardware_specs.md
-system (not yet in any schematic),L1,Rogowski coil,custom,1,sensor itself - size per project, see assets/rogowski_sensor_mount.svg
-system (not yet in any schematic),BT1,Backup power supercapacitor,5.5V/1F,1,for continued operation during/after an event
+system (not yet in any schematic),L-COIL,Rogowski coil,custom,1,sensor itself - size per project, see assets/rogowski_sensor_mount.svg
 system (not yet in any schematic),-,Copper mesh / sheet shielding,-,per project,enclosure - see assets/enclosure_cross_section.svg

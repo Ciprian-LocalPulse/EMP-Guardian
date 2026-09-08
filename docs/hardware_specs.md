@@ -39,6 +39,8 @@ See [`assets/enclosure_cross_section.svg`](../assets/enclosure_cross_section.svg
 - **Main voltage:** 5V DC (or per specific project)
 - **Backup:** Li-ion battery or supercapacitor, sized for at least a few seconds of autonomous operation
 
+The reference implementation is a real, KiCad-verified schematic at [`hardware/schematics/power_supply.kicad_sch`](../hardware/schematics/power_supply.kicad_sch): a diode-OR'd supercapacitor backup feeding an LDO (+3V3, for the MCU and sensor conditioning circuit) and a boost converter (+12V, for the actuator drive circuit's gate driver). The backup charge path is passive (no active charge management) and the boost converter's component values are representative starting points, not computed for a specific load current — see that directory's README before building from this as-is.
+
 ## Interfaces
 
 - UART (debug and basic telemetry)
