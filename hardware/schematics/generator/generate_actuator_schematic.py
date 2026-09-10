@@ -41,7 +41,10 @@ from symbols import (
     make_resistor_symbol, make_capacitor_symbol, make_connector_2pin_symbol,
     make_nmos_symbol, make_generic_ic_symbol, make_power_symbol,
 )
-from generate_schematic import SchematicBuilder, uid
+from generate_schematic import (
+    SchematicBuilder, uid,
+    FP_RESISTOR_0805, FP_CAPACITOR_0805, FP_CONN_2PIN_THT, FP_SOIC8, FP_TO220_3,
+)
 
 
 def make_tc4429_symbol():
@@ -90,24 +93,24 @@ def main():
     b.register_symbol(make_power_symbol("GND", is_gnd=True))
 
     # ---- Control input from MCU ----
-    b.place("CONN_2", "J1", "FROM_MCU_CTRL", x=20, y=0)
+    b.place("CONN_2", "J1", "FROM_MCU_CTRL", x=20, y=0, footprint=FP_CONN_2PIN_THT)
 
     # ---- Inverting gate driver ----
     b.place("TC4429", "U1", "TC4429", x=60, y=-12.7,
             footprint="Package_SO:SOIC-8_3.9x4.9mm_P1.27mm")
-    b.place("C", "C1", "100nF", x=60, y=-30, angle=90)   # VDD decoupling
+    b.place("C", "C1", "100nF", x=60, y=-30, angle=90, footprint=FP_CAPACITOR_0805)   # VDD decoupling
 
     # ---- Gate network ----
-    b.place("R", "RGATE", "10", x=90, y=-15.24, angle=90)   # series damping
-    b.place("R", "RPD", "100k", x=105, y=0, angle=90)       # fail-safe pull-down
+    b.place("R", "RGATE", "10", x=90, y=-15.24, angle=90, footprint=FP_RESISTOR_0805)   # series damping
+    b.place("R", "RPD", "100k", x=105, y=0, angle=90, footprint=FP_RESISTOR_0805)       # fail-safe pull-down
 
     # ---- Back-to-back N-MOSFET disconnect switch ----
-    b.place("Q", "Q1", "IRFZ44N", x=130, y=-15)
-    b.place("Q", "Q2", "IRFZ44N", x=130, y=15)
+    b.place("Q", "Q1", "IRFZ44N", x=130, y=-15, footprint=FP_TO220_3)
+    b.place("Q", "Q2", "IRFZ44N", x=130, y=15, footprint=FP_TO220_3)
 
     # ---- Protected line connectors ----
-    b.place("CONN_2", "J2", "PROTECTED_LINE_IN", x=165, y=-15)
-    b.place("CONN_2", "J3", "PROTECTED_LINE_OUT", x=165, y=15)
+    b.place("CONN_2", "J2", "PROTECTED_LINE_IN", x=165, y=-15, footprint=FP_CONN_2PIN_THT)
+    b.place("CONN_2", "J3", "PROTECTED_LINE_OUT", x=165, y=15, footprint=FP_CONN_2PIN_THT)
 
     # ---- Power symbols ----
     b.place("+12V", "#PWR01", "+12V", x=60, y=20)

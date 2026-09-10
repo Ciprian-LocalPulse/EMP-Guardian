@@ -5,17 +5,20 @@
 
 ## What's here
 
+- **`EMP-Guardian.kicad_sch`** — the top-level hierarchical root sheet. Open this one first: it places the three circuit schematics below as sub-sheets, and is the file to use if you want to see (or eventually build) the whole system as one project.
 - **`sensor_conditioning.kicad_sch`** — Rogowski coil input → overvoltage protection (BAV99-style diode clamps) → AD8421 instrumentation amplifier → RC anti-aliasing filter → ADC output connector.
 - **`actuator_drive.kicad_sch`** — MCU control signal → inverting gate driver (TC4429) → back-to-back N-channel MOSFET bidirectional disconnect switch → protected line in/out. Drives the shielding actuator that `firmware/src/shield_control.c` commands via `emp_hal_gpio_write()`.
 - **`power_supply.kicad_sch`** — 5V DC main input, diode-OR'd supercapacitor backup, feeding an AMS1117-3.3 LDO (+3V3 rail, for the MCU and the sensor conditioning circuit) and an MC34063 boost converter (+12V rail, for the actuator drive circuit's gate driver).
 - **`*_preview.svg`** — rendered previews of each schematic above, so you can see them without installing KiCad. The `.kicad_sch` files are the source of truth; regenerate previews after any edit (see below).
-- **`generator/`** — the Python scripts (`symbols.py`, `generate_schematic.py`, `generate_actuator_schematic.py`, `generate_power_schematic.py`, using the [`kiutils`](https://github.com/mvnmgrx/kiutils) library) that produced all three schematics. Kept in the repo so they're reproducible and so the symbol library (resistor, capacitor, diode, connector, MOSFET, inductor, and a generic multi-pin IC builder) can be reused for future work (a proper multi-sheet hierarchical project combining all three, for one).
+- **`generator/`** — the Python scripts (`symbols.py`, `generate_schematic.py`, `generate_actuator_schematic.py`, `generate_power_schematic.py`, `generate_root_sheet.py`, using the [`kiutils`](https://github.com/mvnmgrx/kiutils) library) that produced all four files. Kept in the repo so they're reproducible and so the symbol library (resistor, capacitor, diode, connector, MOSFET, inductor, and a generic multi-pin IC builder) can be reused for future work (PCB layout, for one - still not started).
 
-All three schematics use reference designators starting from U1/C1/J1/J2 independently (each is its own sheet) - see `../bom.csv`, which lists components grouped by which schematic file they belong to, to avoid ambiguity.
+Each of the three circuit sheets uses reference designators starting from U1/C1/J1/J2 independently - see `../bom.csv`, which lists components grouped by which schematic file they belong to, to avoid ambiguity. Power nets (`+3V3`, `+12V`, `GND`) are the same net across all three sheets automatically, via KiCad's project-wide power-symbol name matching - confirmed by exporting the netlist from the root sheet and checking that e.g. `GND` contains components from all three files at once (see "How this was validated" below). No hierarchical labels were needed for this to work.
+
+**No `.kicad_pro` project file is included.** Every other file in this directory was validated against real KiCad via `kicad-cli` (see below) - a `.kicad_pro` can't be validated that way (there's no `kicad-cli project ...` command), and this project doesn't yet have a PCB, which is most of what a project file configures. Opening `EMP-Guardian.kicad_sch` directly in the KiCad GUI works and will offer to create a project file for you - that's normal, standard KiCad behavior, not a gap here.
 
 ## Status
 
-Electrically complete and verified for all three circuits: sensor conditioning, actuator drive, and power supply. **Not yet done:** combining these three separate sheets into a single multi-sheet hierarchical KiCad project (currently three independent files, not cross-referenced by KiCad itself), and PCB layout.
+Electrically complete and verified for all three circuits (sensor conditioning, actuator drive, power supply) and for the hierarchical root sheet combining them. **Not yet done:** PCB layout, and a `.kicad_pro` project file (see above for why that's not just an oversight).
 
 ## Why the actuator drive circuit is wired the way it is
 
@@ -35,15 +38,15 @@ This isn't an arbitrary MOSFET-and-driver circuit - two design decisions are loa
 
 ## How these were validated
 
-Neither schematic was hand-written and eyeballed - both were generated programmatically and then checked against a real, locally-installed copy of KiCad 7.0.11 (`kicad-cli`), not just round-tripped through the Python library that generated them. That distinction mattered in practice, three times: building the sensor conditioning circuit surfaced three bugs that only showed up in the exported netlist (not in a visual read of the diagram), building the actuator drive circuit surfaced a fourth (a stray wire that would have grounded a node that needed to stay isolated), and building the power supply circuit surfaced a fifth (a real IC pin - the MC34063's current-sense comparator input - left entirely unconnected). See `CHANGELOG.md` for the full list.
+None of these schematics were hand-written and eyeballed - all were generated programmatically and then checked against a real, locally-installed copy of KiCad 7.0.11 (`kicad-cli`), not just round-tripped through the Python library that generated them. That distinction mattered in practice, four times: building the sensor conditioning circuit surfaced three bugs that only showed up in the exported netlist (not in a visual read of the diagram), building the actuator drive circuit surfaced a fourth (a stray wire that would have grounded a node that needed to stay isolated), building the power supply circuit surfaced a fifth (a real IC pin left entirely unconnected), and combining all three into `EMP-Guardian.kicad_sch` needed the same rigor applied to a different question - not "is this circuit wired correctly" but "do the three separately-correct circuits actually connect to each other correctly across sheet boundaries." See `CHANGELOG.md` for the full list.
 
 The validation procedure, in order, for any schematic in this directory:
 
-1. `kicad-cli sch export svg <file>.kicad_sch -o preview.svg` — confirms the file actually **loads** in real KiCad. Not guaranteed just because a Python library was able to write and re-read the file.
+1. `kicad-cli sch export svg <file>.kicad_sch -o preview.svg` — confirms the file actually **loads** in real KiCad. Not guaranteed just because a Python library was able to write and re-read the file. Run on `EMP-Guardian.kicad_sch`, this recursively exports all three sub-sheets too - a working sign that the hierarchy itself is intact, not just the root page.
 2. Visual inspection of the rendered SVG.
-3. `kicad-cli sch export netlist <file>.kicad_sch -o check.net` — confirms every net contains exactly the components it should, pin by pin. This is the step that actually caught every bug found so far; a schematic can look correct in a diagram while being electrically wrong.
+3. `kicad-cli sch export netlist <file>.kicad_sch -o check.net` — confirms every net contains exactly the components it should, pin by pin. This is the step that actually caught every bug found so far; a schematic can look correct in a diagram while being electrically wrong. Run on `EMP-Guardian.kicad_sch`, this is what actually confirms cross-sheet connectivity - e.g. checking that the exported `GND` net contains components from all three sheets at once, and that `+3V3`/`+12V` correctly span the sheet that generates each rail and the sheet(s) that consume it, with no hierarchical labels involved.
 
-KiCad 7.0.11 does not include a command-line ERC (electrical rules check) — that was added in KiCad 8. If you have KiCad 8+, running a full ERC pass (`kicad-cli sch erc`, or **Inspect → Electrical Rules Checker** in the GUI) before trusting either file further is a reasonable next step, and genuinely still worth doing - the netlist check above confirms connectivity, not the fuller set of rules ERC covers (e.g. driver conflicts, missing power-input flags, unconnected no-connect pins that aren't actually marked as such).
+KiCad 7.0.11 does not include a command-line ERC (electrical rules check) — that was added in KiCad 8. If you have KiCad 8+, running a full ERC pass (`kicad-cli sch erc`, or **Inspect → Electrical Rules Checker** in the GUI) before trusting any of this further is a reasonable next step, and genuinely still worth doing - the netlist check above confirms connectivity, not the fuller set of rules ERC covers (e.g. driver conflicts, missing power-input flags, unconnected no-connect pins that aren't actually marked as such).
 
 ## Known cosmetic limitations
 
@@ -59,10 +62,11 @@ pip install -r requirements.txt
 python3 generate_schematic.py            # writes ../sensor_conditioning.kicad_sch
 python3 generate_actuator_schematic.py   # writes ../actuator_drive.kicad_sch
 python3 generate_power_schematic.py      # writes ../power_supply.kicad_sch
+python3 generate_root_sheet.py           # writes ../EMP-Guardian.kicad_sch
 ```
 
-To combine these into a proper multi-sheet hierarchical project (the main remaining task here), reuse the symbol builders in `generator/symbols.py` (including `make_generic_ic_symbol()` for any new multi-pin part) and the `SchematicBuilder` helper class in `generator/generate_schematic.py` - it handles pin-position math (including KiCad's library-to-sheet Y-axis flip) so new circuits don't have to rediscover that the hard way. **Always re-run the full validation procedure above on any new or edited schematic before trusting it** - "the Python library could read it back" is not sufficient evidence that real KiCad can, and "the diagram looks right" is not sufficient evidence that the netlist is correct.
+Regenerate the root sheet after regenerating any of the three sub-sheets - it references them by filename only, but re-running it also gets you fresh sheet UUIDs, and any future addition to the hierarchy (a fourth sub-sheet, say) belongs in `generator/generate_root_sheet.py`, following the same `make_sheet()` pattern already there. For a genuinely new circuit (not yet one of the four files here), reuse the symbol builders in `generator/symbols.py` (including `make_generic_ic_symbol()` for any new multi-pin part) and the `SchematicBuilder` helper class in `generator/generate_schematic.py` - it handles pin-position math (including KiCad's library-to-sheet Y-axis flip) so new circuits don't have to rediscover that the hard way. **Always re-run the full validation procedure above on any new or edited schematic before trusting it** - "the Python library could read it back" is not sufficient evidence that real KiCad can, and "the diagram looks right" is not sufficient evidence that the netlist is correct.
 
 ## Contributions
 
-Contributions combining these three sheets into a proper multi-sheet hierarchical project, a fix for the label-overlap issue, a real ERC pass under KiCad 8+, or PCB layout work are welcome — see [`CONTRIBUTING.md`](../../CONTRIBUTING.md) in the project root.
+Contributions with a fix for the label-overlap issue, a real ERC pass under KiCad 8+, PCB layout work, or a `.kicad_pro` project file someone has actually opened in the KiCad GUI to confirm it works are welcome — see [`CONTRIBUTING.md`](../../CONTRIBUTING.md) in the project root.

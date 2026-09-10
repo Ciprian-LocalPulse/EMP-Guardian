@@ -9,6 +9,34 @@ first tagged release exists.
 ## [Unreleased]
 
 ### Added
+- `hardware/pcb/sensor_conditioning.kicad_pcb`, `actuator_drive.kicad_pcb`,
+  `power_supply.kicad_pcb` — real component footprints (loaded from the
+  actual `kicad-footprints` package, not hand-drawn) placed on a board
+  outline for all three circuits, with every pad's net assigned by
+  copying verbatim from each circuit's already-validated schematic
+  netlist. No copper routing yet - see `hardware/pcb/README.md` for
+  exactly what "placement only" does and doesn't mean here, including a
+  real, currently-unsolved gap: there is no `kicad-cli` command yet to
+  export a PCB's net assignments back out for an automated diff against
+  the schematic netlist, so the pad-to-net copying above was checked by
+  manual review, not by the same tooling-backed diff used everywhere
+  else in this project.
+- Footprint properties added to every component in all three circuit
+  schematics that didn't already have one (the sensor conditioning and
+  power supply files previously only had footprints on their ICs) -
+  needed as a prerequisite for the PCB work above. Verified this didn't
+  change any schematic's netlist (same net count and membership before
+  and after, re-checked with `kicad-cli sch export netlist`).
+- `hardware/schematics/EMP-Guardian.kicad_sch` — the top-level hierarchical
+  root sheet combining the three circuit schematics as sub-sheets, generated
+  via `hardware/schematics/generator/generate_root_sheet.py`. Confirmed,
+  via `kicad-cli`, that KiCad recursively exports all three sub-sheets from
+  the root and that power nets (`+3V3`, `+12V`, `GND`) correctly span sheet
+  boundaries through plain power-symbol name matching, with no hierarchical
+  labels needed - e.g. the exported `GND` net contains components from all
+  three sheets at once. No `.kicad_pro` project file is included - see
+  `hardware/schematics/README.md` for why that's a deliberate omission,
+  not an oversight.
 - `hardware/schematics/power_supply.kicad_sch` — a real, KiCad-7-verified
   schematic for the power supply circuit (5V main input, diode-OR'd
   supercapacitor backup, AMS1117-3.3 LDO for +3V3, MC34063 boost converter

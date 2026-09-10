@@ -160,8 +160,8 @@ EMP-Guardian/
 │   ├── api/
 │   └── calculator/       # emp_calculator.py - skin depth, shielding SE, Rogowski, latency, E1 waveform
 ├── hardware/
-│   ├── schematics/
-│   ├── pcb/gerber/
+│   ├── schematics/       # 3 circuit schematics + hierarchical root sheet, KiCad-verified
+│   ├── pcb/              # component placement for all 3 boards, KiCad-verified - no routing yet
 │   ├── enclosure/
 │   └── bom.csv
 ├── simulation/
@@ -228,8 +228,9 @@ This is an early-stage, open reference design — not a certified, lab-validated
 |---|---|
 | Detection algorithm | Implemented, unit-tested with synthetic signals (no real hardware yet) |
 | Threshold / hysteresis parameters | Initial design values, not experimentally calibrated |
-| Hardware — all three circuit schematics (sensor conditioning, actuator drive, power supply) | Real KiCad files, verified to load and netlist-checked against real KiCad 7 (see `hardware/schematics/README.md`) — not yet ERC'd under KiCad 8+, combined into a hierarchical project, or built |
-| Hardware — PCB layout, enclosure | Not yet started |
+| Hardware — all three circuit schematics, combined into one hierarchical project (`EMP-Guardian.kicad_sch`) | Real KiCad files, verified to load and netlist-checked against real KiCad 7, including cross-sheet net connectivity (see `hardware/schematics/README.md`) — not yet ERC'd under KiCad 8+ or built |
+| Hardware — PCB component placement for all three boards | Real footprints from the kicad-footprints package, placed and net-assigned per each board's validated schematic netlist, verified to load in real KiCad (see `hardware/pcb/README.md`) — **no copper routing yet**, not yet DRC'd under KiCad 8+ |
+| Hardware — enclosure, `.kicad_pro` project file | Not yet started |
 | Lab measurements | None published in this repository yet |
 
 ## How to contribute

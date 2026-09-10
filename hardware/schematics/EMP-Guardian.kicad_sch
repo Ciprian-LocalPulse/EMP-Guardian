@@ -1,0 +1,70 @@
+(kicad_sch (version 20211014) (generator kiutils)
+  (paper "A4")
+
+  (title_block
+    (title "EMP-Guardian - Top-Level Hierarchy")
+    (date "2026")
+    (rev "v1")
+    (company "EMP-Guardian (Ciprian Ștefan Pleșca)")
+    (comment 1 "Root sheet combining the three independently-validated")
+    (comment 2 "circuit schematics. Power nets cross sheets via KiCad's")
+    (comment 3 "project-wide power-symbol name matching (+3V3, +12V, GND) -")
+    (comment 4 "no hierarchical labels needed. NOT validated on hardware.")
+  )
+  (lib_symbols)
+
+  (sheet (at 20 20) (size 60 40)
+    (stroke (width 0.254) (type default))
+    (fill (color 0 0 0 0))
+    (uuid 7d1fc76c-60d5-4cb9-8670-ed0e58d82b06)
+    (property "Sheetname" "Sensor Conditioning" (at 20 18.73 0)
+      (effects (font (size 1.27 1.27)))
+    )
+    (property "Sheetfile" "sensor_conditioning.kicad_sch" (at 20 61.27 0)
+      (effects (font (size 1.27 1.27)))
+    )
+    (instances
+      (project "EMP-Guardian"
+        (path "/" (page "1"))
+      )
+    )
+  )
+
+  (sheet (at 120 20) (size 60 40)
+    (stroke (width 0.254) (type default))
+    (fill (color 0 0 0 0))
+    (uuid c4ad2135-8e39-4d4d-8e2e-938c0b669f90)
+    (property "Sheetname" "Actuator Drive" (at 120 18.73 0)
+      (effects (font (size 1.27 1.27)))
+    )
+    (property "Sheetfile" "actuator_drive.kicad_sch" (at 120 61.27 0)
+      (effects (font (size 1.27 1.27)))
+    )
+    (instances
+      (project "EMP-Guardian"
+        (path "/" (page "1"))
+      )
+    )
+  )
+
+  (sheet (at 20 90) (size 60 40)
+    (stroke (width 0.254) (type default))
+    (fill (color 0 0 0 0))
+    (uuid 40f85c6b-5fc1-4da9-9d2d-e33bbc71e5eb)
+    (property "Sheetname" "Power Supply" (at 20 88.73 0)
+      (effects (font (size 1.27 1.27)))
+    )
+    (property "Sheetfile" "power_supply.kicad_sch" (at 20 131.27 0)
+      (effects (font (size 1.27 1.27)))
+    )
+    (instances
+      (project "EMP-Guardian"
+        (path "/" (page "1"))
+      )
+    )
+  )
+
+  (sheet_instances
+    (path "/" (page "1"))
+  )
+)

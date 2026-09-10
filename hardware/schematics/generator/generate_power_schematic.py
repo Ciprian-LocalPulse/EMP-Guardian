@@ -47,7 +47,11 @@ from symbols import (
     make_connector_2pin_symbol, make_inductor_symbol, make_generic_ic_symbol,
     make_power_symbol,
 )
-from generate_schematic import SchematicBuilder
+from generate_schematic import (
+    SchematicBuilder,
+    FP_RESISTOR_0805, FP_CAPACITOR_0805, FP_DIODE_SOD123, FP_CONN_2PIN_THT,
+    FP_INDUCTOR_7X7,
+)
 
 
 def make_ams1117_symbol():
@@ -112,29 +116,29 @@ def main():
     b.register_symbol(make_power_symbol("GND", is_gnd=True))
 
     # ---- Main input and backup ----
-    b.place("CONN_2", "J1", "MAIN_5V_IN", x=20, y=0)
-    b.place("D", "D1", "1N5819", x=45, y=0)             # main power OR-diode
-    b.place("R", "RCHG", "100", x=45, y=-20, angle=90)   # supercap charge-current limit
-    b.place("C", "BT1", "5.5V/1F SUPERCAP", x=45, y=-40, angle=90)
-    b.place("D", "D2", "1N5819", x=65, y=-20)            # backup OR-diode
-    b.place("C", "CVSYS", "10uF", x=80, y=0, angle=90)    # VSYS bulk cap
+    b.place("CONN_2", "J1", "MAIN_5V_IN", x=20, y=0, footprint=FP_CONN_2PIN_THT)
+    b.place("D", "D1", "1N5819", x=45, y=0, footprint=FP_DIODE_SOD123)             # main power OR-diode
+    b.place("R", "RCHG", "100", x=45, y=-20, angle=90, footprint=FP_RESISTOR_0805)   # supercap charge-current limit
+    b.place("C", "BT1", "5.5V/1F SUPERCAP", x=45, y=-40, angle=90)  # footprint intentionally unset - depends on the exact part chosen, see README
+    b.place("D", "D2", "1N5819", x=65, y=-20, footprint=FP_DIODE_SOD123)            # backup OR-diode
+    b.place("C", "CVSYS", "10uF", x=80, y=0, angle=90, footprint=FP_CAPACITOR_0805)    # VSYS bulk cap
 
     # ---- +3V3 LDO branch ----
     b.place("AMS1117-3.3", "U1", "AMS1117-3.3", x=110, y=0,
             footprint="Package_TO_SOT_SMD:SOT-223-3_TabPin2")
-    b.place("C", "CIN1", "10uF", x=100, y=15, angle=90)
-    b.place("C", "COUT1", "22uF", x=125, y=15, angle=90)
+    b.place("C", "CIN1", "10uF", x=100, y=15, angle=90, footprint=FP_CAPACITOR_0805)
+    b.place("C", "COUT1", "22uF", x=125, y=15, angle=90, footprint=FP_CAPACITOR_0805)
 
     # ---- +12V boost branch (MC34063) ----
     b.place("MC34063", "U2", "MC34063", x=110, y=-40,
             footprint="Package_SO:SOIC-8_3.9x4.9mm_P1.27mm")
-    b.place("L", "L1", "100uH", x=140, y=-55, angle=90)
-    b.place("D", "D3", "SS34", x=155, y=-55)
-    b.place("C", "COUT2", "47uF", x=170, y=-40, angle=90)
-    b.place("R", "RFB1", "36k", x=170, y=-55, angle=90)
-    b.place("R", "RFB2", "4.7k", x=170, y=-65, angle=90)
-    b.place("R", "RSC", "0.33", x=125, y=-65, angle=90)
-    b.place("C", "CT", "330pF", x=95, y=-55, angle=90)
+    b.place("L", "L1", "100uH", x=140, y=-55, angle=90, footprint=FP_INDUCTOR_7X7)
+    b.place("D", "D3", "SS34", x=155, y=-55, footprint=FP_DIODE_SOD123)
+    b.place("C", "COUT2", "47uF", x=170, y=-40, angle=90, footprint=FP_CAPACITOR_0805)
+    b.place("R", "RFB1", "36k", x=170, y=-55, angle=90, footprint=FP_RESISTOR_0805)
+    b.place("R", "RFB2", "4.7k", x=170, y=-65, angle=90, footprint=FP_RESISTOR_0805)
+    b.place("R", "RSC", "0.33", x=125, y=-65, angle=90, footprint=FP_RESISTOR_0805)
+    b.place("C", "CT", "330pF", x=95, y=-55, angle=90, footprint=FP_CAPACITOR_0805)
 
     # ---- Power symbols ----
     b.place("GND", "#PWR01", "GND", x=45, y=-55)

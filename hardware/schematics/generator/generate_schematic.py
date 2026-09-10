@@ -33,6 +33,22 @@ def uid():
     return str(uuid_module.uuid4())
 
 
+# Standard footprints, verified present in the kicad-footprints package
+# (7.0.11-1) - see hardware/schematics/README.md's "PCB footprints" section
+# for how that was checked, and for the honesty note on what's NOT a
+# precise match (BAV99 is really a dual-diode SOT-23, simplified here to
+# two independent SOD-123 diode footprints; the supercapacitor's real
+# footprint depends on the exact part chosen and is left unset).
+FP_RESISTOR_0805 = "Resistor_SMD:R_0805_2012Metric"
+FP_CAPACITOR_0805 = "Capacitor_SMD:C_0805_2012Metric"
+FP_DIODE_SOD123 = "Diode_SMD:D_SOD-123"
+FP_CONN_2PIN_THT = "Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical"
+FP_SOIC8 = "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm"
+FP_SOT223_3 = "Package_TO_SOT_SMD:SOT-223-3_TabPin2"
+FP_TO220_3 = "Package_TO_SOT_THT:TO-220-3_Vertical"
+FP_INDUCTOR_7X7 = "Inductor_SMD:L_7.3x7.3_H4.5"
+
+
 def rotate(x, y, angle):
     """Rotates a local pin offset by the symbol's placement angle (degrees,
     KiCad convention: counterclockwise). Only right-angle rotations are
@@ -197,41 +213,41 @@ def main():
     b.register_symbol(make_power_symbol("GND", is_gnd=True))
 
     # ---- Rogowski coil input connector ----
-    b.place("CONN_2", "J1", "ROGOWSKI_COIL", x=20, y=0)
+    b.place("CONN_2", "J1", "ROGOWSKI_COIL", x=20, y=0, footprint=FP_CONN_2PIN_THT)
 
     # ---- Overvoltage protection (2x BAV99-style clamp pairs) ----
     # COIL_P line
-    b.place("D", "D1", "BAV99", x=45, y=10)     # clamp high: A=COIL_P, K=+3V3
-    b.place("D", "D2", "BAV99", x=45, y=-5)     # clamp low:  A=GND,    K=COIL_P
+    b.place("D", "D1", "BAV99", x=45, y=10, footprint=FP_DIODE_SOD123)     # clamp high: A=COIL_P, K=+3V3
+    b.place("D", "D2", "BAV99", x=45, y=-5, footprint=FP_DIODE_SOD123)     # clamp low:  A=GND,    K=COIL_P
     # COIL_N line
-    b.place("D", "D3", "BAV99", x=45, y=-25)    # clamp high: A=COIL_N, K=+3V3
-    b.place("D", "D4", "BAV99", x=45, y=-40)    # clamp low:  A=GND,    K=COIL_N
+    b.place("D", "D3", "BAV99", x=45, y=-25, footprint=FP_DIODE_SOD123)    # clamp high: A=COIL_N, K=+3V3
+    b.place("D", "D4", "BAV99", x=45, y=-40, footprint=FP_DIODE_SOD123)    # clamp low:  A=GND,    K=COIL_N
 
     # ---- Series input resistors (current limit + pole with amp input C) ----
-    b.place("R", "R1", "1k", x=65, y=-10.16, angle=90)     # COIL_P -> U1.+IN (row aligned with pin 3)
-    b.place("R", "R2", "1k", x=65, y=-15.24, angle=90)     # COIL_N -> U1.-IN (row aligned with pin 2)
+    b.place("R", "R1", "1k", x=65, y=-10.16, angle=90, footprint=FP_RESISTOR_0805)     # COIL_P -> U1.+IN (row aligned with pin 3)
+    b.place("R", "R2", "1k", x=65, y=-15.24, angle=90, footprint=FP_RESISTOR_0805)     # COIL_N -> U1.-IN (row aligned with pin 2)
 
     # ---- Instrumentation amplifier ----
     b.place("AD8421", "U1", "AD8421", x=100, y=-12.7,
             footprint="Package_SO:SOIC-8_3.9x4.9mm_P1.27mm")
 
     # ---- Gain-setting resistor (across pins 1 and 8) ----
-    b.place("R", "RG", "2.49k", x=100, y=-20.32, angle=90)   # row aligned with pins 1 & 8
+    b.place("R", "RG", "2.49k", x=100, y=-20.32, angle=90, footprint=FP_RESISTOR_0805)   # row aligned with pins 1 & 8
 
     # ---- Reference voltage divider (VREF = VCC/2, single-supply operation) ----
-    b.place("R", "R3", "10k", x=130, y=15, angle=90)   # +3V3 -> VREF
-    b.place("R", "R4", "10k", x=130, y=0, angle=90)    # VREF -> GND
-    b.place("C", "C1", "100nF", x=140, y=7.5, angle=90)  # VREF bypass
+    b.place("R", "R3", "10k", x=130, y=15, angle=90, footprint=FP_RESISTOR_0805)   # +3V3 -> VREF
+    b.place("R", "R4", "10k", x=130, y=0, angle=90, footprint=FP_RESISTOR_0805)    # VREF -> GND
+    b.place("C", "C1", "100nF", x=140, y=7.5, angle=90, footprint=FP_CAPACITOR_0805)  # VREF bypass
 
     # ---- Supply decoupling ----
-    b.place("C", "C2", "100nF", x=100, y=-30, angle=90)  # +3V3 decoupling near U1
+    b.place("C", "C2", "100nF", x=100, y=-30, angle=90, footprint=FP_CAPACITOR_0805)  # +3V3 decoupling near U1
 
     # ---- Output anti-aliasing filter ----
-    b.place("R", "RF", "1k", x=130, y=-10.16, angle=90)   # row aligned with pin 6 (OUT)
-    b.place("C", "CF", "1nF", x=145, y=-20, angle=90)
+    b.place("R", "RF", "1k", x=130, y=-10.16, angle=90, footprint=FP_RESISTOR_0805)   # row aligned with pin 6 (OUT)
+    b.place("C", "CF", "1nF", x=145, y=-20, angle=90, footprint=FP_CAPACITOR_0805)
 
     # ---- ADC output connector ----
-    b.place("CONN_2", "J2", "TO_MCU_ADC", x=165, y=-12.7)
+    b.place("CONN_2", "J2", "TO_MCU_ADC", x=165, y=-12.7, footprint=FP_CONN_2PIN_THT)
 
     # ---- Power symbols ----
     b.place("+3V3", "#PWR01", "+3V3", x=45, y=20)
