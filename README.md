@@ -162,7 +162,7 @@ EMP-Guardian/
 ├── hardware/
 │   ├── schematics/       # 3 circuit schematics + hierarchical root sheet, KiCad-verified
 │   ├── pcb/              # component placement for all 3 boards, KiCad-verified - no routing yet
-│   ├── enclosure/
+│   ├── enclosure/        # OpenSCAD shell, dimension-checked against all 3 PCBs
 │   └── bom.csv
 ├── simulation/
 │   ├── spice/
@@ -230,7 +230,8 @@ This is an early-stage, open reference design — not a certified, lab-validated
 | Threshold / hysteresis parameters | Initial design values, not experimentally calibrated |
 | Hardware — all three circuit schematics, combined into one hierarchical project (`EMP-Guardian.kicad_sch`) | Real KiCad files, verified to load and netlist-checked against real KiCad 7, including cross-sheet net connectivity (see `hardware/schematics/README.md`) — not yet ERC'd under KiCad 8+ or built |
 | Hardware — PCB component placement for all three boards | Real footprints from the kicad-footprints package, placed and net-assigned per each board's validated schematic netlist, verified to load in real KiCad (see `hardware/pcb/README.md`) — **no copper routing yet**, not yet DRC'd under KiCad 8+ |
-| Hardware — enclosure, `.kicad_pro` project file | Not yet started |
+| Hardware — enclosure | A dimensionally-validated shell (STL, OpenSCAD source) confirmed to fit all three PCBs (see `hardware/enclosure/README.md`) — shielding wall is a simplified single-thickness model, not yet the real layered construction; no fasteners, cable feedthrough detail, or physical print yet |
+| Hardware — `.kicad_pro` project file | Not yet started (deliberately — see `hardware/schematics/README.md`) |
 | Lab measurements | None published in this repository yet |
 
 ## How to contribute

@@ -9,6 +9,18 @@ first tagged release exists.
 ## [Unreleased]
 
 ### Added
+- `hardware/enclosure/enclosure.stl` — a real, dimensionally-validated
+  shielded enclosure shell, generated from parametric OpenSCAD source
+  (`hardware/enclosure/generator/enclosure.scad`). Sized from the actual
+  board outlines in `hardware/pcb/generator/generate_*_pcb.py` (not
+  estimated), with `assert()` checks in the model itself confirming all
+  three boards fit within the internal cavity, plus a visual fit-check
+  render (`enclosure_fit_check.png`) showing all three board footprints
+  inside the cavity outline with no overlap. This is a simplified
+  single-thickness shell confirming shape and fit - the real layered
+  shielding wall construction remains the separate conceptual drawing at
+  `assets/enclosure_cross_section.svg`; see `hardware/enclosure/README.md`
+  for exactly what is and isn't covered by this 3D model.
 - `hardware/pcb/sensor_conditioning.kicad_pcb`, `actuator_drive.kicad_pcb`,
   `power_supply.kicad_pcb` — real component footprints (loaded from the
   actual `kicad-footprints` package, not hand-drawn) placed on a board
