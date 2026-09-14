@@ -103,3 +103,52 @@ def assign_pad_net(footprint, pad_to_netname, net_by_name):
         pad = pads_by_number[pad_num]
         pad.net = net
         pad.pinFunction = None
+
+
+MOUNTING_HOLE_FILE = "/usr/share/kicad/footprints/MountingHole.pretty/MountingHole_3.2mm_M3.kicad_mod"
+
+
+def place_mounting_holes(board, board_w, board_d, inset=4, ref_prefix="MH"):
+    """Places 4 M3 clearance mounting holes at (inset, inset) from each
+    corner of a board_w x board_d board. No net assignment needed - a
+    plain mechanical clearance hole (np_thru_hole) carries no signal.
+    Returns the list of placed Footprint objects, so callers can check
+    their positions against component placements (see
+    check_no_collision) before trusting the layout."""
+    holes = []
+    positions = [
+        (inset, inset), (board_w - inset, inset),
+        (inset, board_d - inset), (board_w - inset, board_d - inset),
+    ]
+    for i, (x, y) in enumerate(positions, start=1):
+        fp = Footprint.from_file(MOUNTING_HOLE_FILE)
+        fp.position = Position(x, y, 0)
+        for item in fp.graphicItems:
+            if getattr(item, "type", None) == "reference":
+                item.text = f"{ref_prefix}{i}"
+            elif getattr(item, "type", None) == "value":
+                item.text = "M3"
+        board.footprints.append(fp)
+        holes.append(fp)
+    return holes
+
+
+def check_no_collision(holes, placed_components, min_clearance=3.0):
+    """Rough heuristic collision check: flags any mounting hole whose
+    center is closer than min_clearance (mm) to any placed component's
+    center. This is NOT a real courtyard/clearance DRC (see
+    hardware/pcb/README.md on why that's not available in this KiCad
+    version) - it's a coarse, better-than-nothing sanity check, and
+    every flagged pair should still be confirmed by eye in the rendered
+    SVG, not trusted on this check alone."""
+    problems = []
+    for hole in holes:
+        hx, hy = hole.position.X, hole.position.Y
+        for comp in placed_components:
+            cx, cy = comp.position.X, comp.position.Y
+            dist = ((hx - cx) ** 2 + (hy - cy) ** 2) ** 0.5
+            if dist < min_clearance:
+                ref = next((it.text for it in comp.graphicItems
+                            if getattr(it, "type", None) == "reference"), "?")
+                problems.append(f"hole at ({hx},{hy}) is {dist:.1f}mm from {ref} at ({cx},{cy})")
+    return problems

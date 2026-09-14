@@ -9,6 +9,16 @@ first tagged release exists.
 ## [Unreleased]
 
 ### Added
+- M3 mounting holes (4x per board, corner-inset) added to all three PCBs
+  in `hardware/pcb/`, via `pcb_common.py`'s new `place_mounting_holes()`
+  and a coarse `check_no_collision()` heuristic (center-to-center
+  distance against every placed component - not real DRC, see
+  `hardware/pcb/README.md`). `hardware/enclosure/generator/enclosure.scad`'s
+  standoffs were updated to match the same 4mm inset (previously 3mm,
+  uncoordinated - each was picked independently before either mounting
+  holes or standoffs referenced the other), and each standoff now has a
+  pilot hole sized for an M3 self-tapping screw rather than being a
+  solid boss.
 - `hardware/enclosure/enclosure.stl` — a real, dimensionally-validated
   shielded enclosure shell, generated from parametric OpenSCAD source
   (`hardware/enclosure/generator/enclosure.scad`). Sized from the actual

@@ -20,7 +20,7 @@ This is a genuine, dimensionally-checked mechanical model — not a placeholder.
 
 - The wall is modeled as a single 3mm thickness for the 3D shape. The real shielding wall construction — copper sheet + structural steel + conductive gasket at every seam — is detailed separately in `assets/enclosure_cross_section.svg`, cross-referenced from `docs/hardware_specs.md`. This STL does not attempt to model that layered construction in 3D; treat the two documents together, not this one alone, when reasoning about actual EMP attenuation.
 - The single cable gland hole is a plain round cutout — it does **not** model the waveguide-below-cutoff bushing detailed in the cross-section drawing. A real build needs that detail at the cable entry, not a bare hole.
-- Standoff positions are generic (3mm inset from each board's corners) — they are **not** yet coordinated with real mounting-hole positions on the PCBs, because the PCBs in `hardware/pcb/` don't have mounting holes defined yet either. Adding those to both, together, is a reasonable next step (see "Contributions").
+- Standoff positions (4mm inset from each board's corners, with a 2.5mm pilot hole for an M3 self-tapping screw) are coordinated with the real M3 mounting holes placed on each PCB in `hardware/pcb/` — both use the same 4mm inset constant, kept in sync manually across the two generator scripts (`hardware/pcb/generator/pcb_common.py`'s `place_mounting_holes()` and this file's `board_standoffs()`), not automatically derived from a single shared source. If one changes, the other needs a matching edit and re-validation.
 - Wall thickness, standoff height, and clearances are reasonable starting assumptions for a 3D-printed prototype shell, not values derived from a structural or thermal analysis.
 
 ## How this was validated
@@ -57,4 +57,4 @@ If a PCB's dimensions change, update the matching constant at the top of `enclos
 
 ## Contributions
 
-Contributions with the layered shielding wall actually modeled in 3D (not just cross-section), a waveguide-below-cutoff cable entry, real mounting-hole coordination between the PCBs and this enclosure, a lid fastening/latch design, or a first physical print are welcome — see [`CONTRIBUTING.md`](../../CONTRIBUTING.md) in the project root.
+Contributions with the layered shielding wall actually modeled in 3D (not just cross-section), a waveguide-below-cutoff cable entry, a lid fastening/latch design, or a first physical print are welcome — see [`CONTRIBUTING.md`](../../CONTRIBUTING.md) in the project root. Mounting-hole coordination between the PCBs and this enclosure is done (see "What this model is and isn't" above) - the remaining gap there is a real courtyard-level collision check, not just the coarse center-distance heuristic currently used.

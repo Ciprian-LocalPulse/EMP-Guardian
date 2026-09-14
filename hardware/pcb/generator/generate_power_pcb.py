@@ -29,7 +29,7 @@ from kiutils.board import Board, Net
 
 from pcb_common import (
     STANDARD_LAYERS, place_footprint, add_board_outline, assign_pad_net,
-    FOOTPRINT_FILES,
+    FOOTPRINT_FILES, place_mounting_holes, check_no_collision,
 )
 
 
@@ -98,6 +98,14 @@ def main():
     assign_pad_net(cout2, {"1": "+12V", "2": "GND"}, net_by_name)
     assign_pad_net(rfb1, {"1": "+12V", "2": "Net-(U2-FB)"}, net_by_name)
     assign_pad_net(rfb2, {"1": "Net-(U2-FB)", "2": "GND"}, net_by_name)
+
+    # ---- Mounting holes (4x M3, corner-inset) + rough collision check ----
+    all_components = [j1, d1, rchg, d2, cvsys, u1, cin1, cout1, u2, ct, rsc,
+                       l1, d3, cout2, rfb1, rfb2]
+    holes = place_mounting_holes(board, 90, 55)
+    problems = check_no_collision(holes, all_components)
+    if problems:
+        raise RuntimeError("Mounting hole collision check failed:\n" + "\n".join(problems))
 
     board.to_file("power_supply.kicad_pcb")
     print("Wrote power_supply.kicad_pcb")

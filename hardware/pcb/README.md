@@ -7,9 +7,9 @@
 
 Three PCB files, one per circuit schematic in [`hardware/schematics/`](../schematics/), each with **real component footprints placed on a board outline** — not just a schematic-level BOM. **No copper routing yet** — that's a deliberately separate, not-yet-done step (see "Status" below).
 
-- **`sensor_conditioning.kicad_pcb`** — 15 footprints, 70×45mm outline.
-- **`actuator_drive.kicad_pcb`** — 9 footprints, 65×45mm outline.
-- **`power_supply.kicad_pcb`** — 14 footprints, 90×55mm outline. Does **not** include BT1 (the backup supercapacitor) — see "Known limitations" below for why.
+- **`sensor_conditioning.kicad_pcb`** — 15 component footprints + 4 M3 mounting holes, 70×45mm outline.
+- **`actuator_drive.kicad_pcb`** — 9 component footprints + 4 M3 mounting holes, 65×45mm outline.
+- **`power_supply.kicad_pcb`** — 14 component footprints + 4 M3 mounting holes, 90×55mm outline. Does **not** include BT1 (the backup supercapacitor) — see "Known limitations" below for why.
 - **`*_preview.svg`** — rendered previews of each board above, so you can see them without installing KiCad.
 - **`generator/`** — the Python scripts (`pcb_common.py`, `generate_sensor_pcb.py`, `generate_actuator_pcb.py`, `generate_power_pcb.py`, using [`kiutils`](https://github.com/mvnmgrx/kiutils)) that produced all three boards. Self-contained — no dependency on `hardware/schematics/generator/`, despite living in a sibling directory to it.
 
@@ -36,6 +36,7 @@ Every footprint placed here was **loaded from the actual `kicad-footprints` pack
 - **BAV99 simplification carries over from the schematic:** D1-D4 on the sensor conditioning board are each placed as an independent SOD-123 footprint. A real BAV99 is a single SOT-23 package containing two diodes — this board doesn't reflect that physical packaging, same simplification already documented in `hardware/schematics/README.md`.
 - **BT1 (supercapacitor) is not physically placed** on `power_supply.kicad_pcb`. Its footprint depends entirely on the specific part chosen (supercapacitor packages vary widely in size), which hasn't been picked yet — see `../bom.csv`'s note on BT1. The nets it connects to are still defined and present on D2's and RCHG's pads, ready for it once a part is chosen.
 - **TO-220 MOSFET pad-to-pin mapping is a datasheet assumption, not something the footprint file itself confirms** — see `generator/generate_actuator_pcb.py`'s comment on this for exactly what to verify before fabrication.
+- **Mounting hole collision checking is a coarse heuristic, not real DRC.** Each board's 4 M3 mounting holes (4mm corner inset) are checked against every component's center point with a flat 3mm minimum-distance rule (`pcb_common.py`'s `check_no_collision()`) - it caught nothing on any of the three boards, but a center-to-center distance check can miss a real courtyard overlap between an off-center pad and a hole, or a large component whose body extends well past its center point. Confirmed additionally by eye in each board's rendered SVG, but neither check is a substitute for real DRC (see below).
 - **Placement is not yet routing-optimized.** Components are laid out to mirror each schematic's logical left-to-right signal flow (for readability when comparing board to schematic), not to minimize trace length or crossing count. Expect to move things around once routing starts.
 
 ## How this was validated

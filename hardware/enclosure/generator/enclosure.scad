@@ -73,7 +73,17 @@ module board_placeholder(w, d, color_name) {
 }
 
 module standoff(h = standoff_height) {
-    cylinder(h = h, d = 3.5, $fn = 20);
+    // Solid boss (5.5mm OD) with a 2.5mm pilot hole through its full
+    // height, sized for an M3 self-tapping screw into 3D-printed
+    // plastic (a plain 3.2mm clearance hole, matching the PCB's own
+    // M3 mounting hole, would leave nothing for the screw to bite
+    // into - a pilot hole undersized from the screw's major diameter
+    // is the standard approach for self-tapping into a printed boss).
+    difference() {
+        cylinder(h = h, d = 5.5, $fn = 20);
+        translate([0, 0, -0.5])
+            cylinder(h = h + 1, d = 2.5, $fn = 20);
+    }
 }
 
 module enclosure_body() {
@@ -88,7 +98,11 @@ module enclosure_body() {
             rotate([0, 90, 0])
             cylinder(h = wall_thickness + 2, d = cable_gland_diameter, $fn = 30);
     }
-    // Mounting standoffs under each board's four corners (3mm inset
+    // Mounting standoffs under each board's four corners - 4mm inset,
+    // matching the M3 mounting holes actually placed on each PCB by
+    // hardware/pcb/generator/pcb_common.py's place_mounting_holes()
+    // (inset=4 there too). This was NOT coordinated in the first
+    // version of this file (3mm here vs 4mm there) - see CHANGELOG.md.
     // from each board edge, so the standoff sits under real board
     // material rather than off the edge).
     board_standoffs(pos_power, board_power_w, board_power_d);
@@ -96,7 +110,7 @@ module enclosure_body() {
     board_standoffs(pos_actuator, board_actuator_w, board_actuator_d);
 }
 
-module board_standoffs(pos, w, d, inset = 3) {
+module board_standoffs(pos, w, d, inset = 4) {
     for (cx = [pos.x + inset, pos.x + w - inset])
         for (cy = [pos.y + inset, pos.y + d - inset])
             translate([wall_thickness + cx, wall_thickness + cy, wall_thickness])

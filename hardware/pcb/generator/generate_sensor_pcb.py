@@ -27,7 +27,7 @@ from kiutils.items.brditems import LayerToken
 
 from pcb_common import (
     STANDARD_LAYERS, place_footprint, add_board_outline, assign_pad_net,
-    FOOTPRINT_FILES,
+    FOOTPRINT_FILES, place_mounting_holes, check_no_collision,
 )
 
 
@@ -100,6 +100,13 @@ def main():
     assign_pad_net(rf, {"1": "ADC_IN", "2": "Net-(U1-OUT)"}, net_by_name)
     assign_pad_net(cf, {"1": "ADC_IN", "2": "GND"}, net_by_name)
     assign_pad_net(j2, {"1": "ADC_IN", "2": "GND"}, net_by_name)
+
+    # ---- Mounting holes (4x M3, corner-inset) + rough collision check ----
+    all_components = [j1, d1, d2, d3, d4, r1, r2, u1, rg, r3, r4, c1, c2, rf, cf, j2]
+    holes = place_mounting_holes(board, 70, 45)
+    problems = check_no_collision(holes, all_components)
+    if problems:
+        raise RuntimeError("Mounting hole collision check failed:\n" + "\n".join(problems))
 
     board.to_file("sensor_conditioning.kicad_pcb")
     print("Wrote sensor_conditioning.kicad_pcb")
